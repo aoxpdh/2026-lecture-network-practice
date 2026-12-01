@@ -1,0 +1,1 @@
+192.168.160.2 lladdr 02:42:c0:a8:a0:02 REACHABLE

@@ -18,7 +18,7 @@ close to the worst thing you can do with this traffic.
 Correctness first: every frame whose destination is reachable must still reach
 it. A switch that floods less because it delivers less is not a switch.
 """
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 
 
 class NaiveSwitch:
@@ -73,7 +73,31 @@ class YourSwitch:
     BROADCAST = "ff:ff:ff:ff:ff:ff"
 
     def __init__(self, ports, capacity):
-        raise NotImplementedError("write your switch")
+        self.ports = ports
+        self.capacity = capacity
+        self.table = OrderedDict()
+        # Counts contain no port mappings. Only the bounded table maps
+        # a source MAC to a port.
+        self.activity = Counter()
 
     def handle(self, frame, in_port):
-        raise NotImplementedError
+        source, destination, _ = frame
+        self.activity[source] += 1
+        if destination != self.BROADCAST:
+            self.activity[destination] += 1
+
+        if source in self.table:
+            self.table[source] = in_port
+            self.table.move_to_end(source)
+        elif len(self.table) < self.capacity:
+            self.table[source] = in_port
+        elif self.capacity:
+            least_active = min(self.table, key=self.activity.__getitem__)
+            if self.activity[source] > self.activity[least_active]:
+                del self.table[least_active]
+                self.table[source] = in_port
+
+        if destination == self.BROADCAST or destination not in self.table:
+            return [port for port in range(self.ports) if port != in_port]
+        port = self.table[destination]
+        return [] if port == in_port else [port]
