@@ -30,7 +30,8 @@ class Switch:
     AGE_SECONDS = 300
 
     def __init__(self, ports):
-        raise NotImplementedError("write your switch")
+        self.ports = ports
+        self._entries = {}
 
     def handle(self, frame, in_port):
         """Learn from the source, then decide where the frame goes.
@@ -46,11 +47,20 @@ class Switch:
         Rule 5 is why a switch works at all before it has learned anything, and
         it is also what Task 3 is about.
         """
-        raise NotImplementedError
+        source, destination, now = frame
+        self._entries = {
+            mac: (port, seen) for mac, (port, seen) in self._entries.items()
+            if now - seen <= self.AGE_SECONDS
+        }
+        self._entries[source] = (in_port, now)
+        if destination == self.BROADCAST or destination not in self._entries:
+            return [port for port in range(self.ports) if port != in_port]
+        port, _ = self._entries[destination]
+        return [] if port == in_port else [port]
 
     def table(self):
         """{mac: port} as currently learned. Aged-out entries must be gone."""
-        raise NotImplementedError
+        return {mac: port for mac, (port, _) in self._entries.items()}
 
 
 # ------------------------------------------------------------------- harness
